@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Hiba 💗 Special Day</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.5.1/dist/confetti.browser.min.js"></script>
+    <style>
+        :root { --primary-pink: #ffafbd; --deep-purple: #6c5ce7; }
+        
+        body, html {
+            margin: 0; padding: 0; min-height: 100vh;
+            font-family: 'Cairo', sans-serif;
+            background: linear-gradient(135deg, #ffafbd, #eeaeca, #94bbe9);
+            background-size: 400% 400%;
+            animation: gradientBG 15s ease infinite;
+            display: flex; justify-content: center; align-items: center;
+            overflow: hidden; touch-action: none; /* ضروري جداً لتتبع الإصبع بسلاسة */
+        }
+
+        @keyframes gradientBG {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        /* القلوب العائمة تلقائياً في الخلفية */
+        .heart-float {
+            position: fixed; color: rgba(255, 255, 255, 0.4);
+            font-size: 20px; pointer-events: none; z-index: 0;
+            animation: float 6s linear infinite;
+        }
+        @keyframes float {
+            0% { transform: translateY(110vh) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(-10vh) rotate(360deg); opacity: 0; }
+        }
+
+        /* تأثير القلوب التي تتبع الإصبع */
+        .trail-heart {
+            position: fixed; pointer-events: none;
+            font-size: 20px; z-index: 9999;
+            animation: heartFade 1s ease-out forwards;
+            user-select: none;
+        }
+        @keyframes heartFade {
+            0% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+            100% { transform: translate(-50%, -100px) scale(0.5); opacity: 0; }
+        }
+
+        #login-screen {
+            background: rgba(255, 255, 255, 0.25); backdrop-filter: blur(15px);
+            padding: 40px; border-radius: 30px; text-align: center;
+            z-index: 10; width: 85%; max-width: 350px;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .welcome-msg { color: white; font-size: 2rem; margin-bottom: 5px; }
+        .made-by { font-size: 0.8rem; color: rgba(255, 255, 255, 0.8); margin-bottom: 20px; }
+
+        input {
+            width: 100%; padding: 12px; margin: 10px 0;
+            border: none; border-radius: 25px; text-align: center;
+            background: rgba(255, 255, 255, 0.9); font-family: 'Cairo';
+        }
+
+        button {
+            background: var(--deep-purple); color: white; border: none;
+            padding: 12px 30px; border-radius: 25px; cursor: pointer;
+            font-weight: bold; margin-top: 10px;
+        }
+
+        #main-content { display: none; text-align: center; width: 90%; z-index: 10; }
+        #initial-timer { font-size: 5rem; color: white; font-weight: bold; }
+
+        .celebration-area { display: none; overflow-y: auto; max-height: 85vh; padding: 10px; }
+        
+        .message-box {
+            font-size: 1.05rem; color: #2d3436; line-height: 1.7;
+            background: rgba(255, 255, 255, 0.7); padding: 20px;
+            border-radius: 20px; text-align: justify; margin: 20px 0;
+        }
+
+        .timer-since {
+            background: rgba(255, 255, 255, 0.3); padding: 15px;
+            border-radius: 15px; margin-top: 20px; font-size: 0.85rem;
+        }
+        .timer-digits { font-weight: bold; color: #d63031; font-size: 1rem; }
+
+        textarea {
+            width: 100%; height: 80px; border-radius: 15px; padding: 10px;
+            border: none; margin-top: 15px; background: rgba(255,255,255,0.8);
+            font-family: 'Cairo';
+        }
+    </style>
+</head>
+<body onpointermove="handlePointerMove(event)">
+
+    <div id="hearts-container"></div>
+
+    <div id="login-screen">
+        <div class="welcome-msg">Welcome Hiba 💗</div>
+        <div class="made-by">صنع من طرف حميد</div>
+        <input type="text" id="username" placeholder="Username">
+        <input type="password" id="password" placeholder="Password">
+        <button onclick="checkLogin()">دخول للمفاجأة ✨</button>
+    </div>
+
+    <div id="main-content">
+        <div id="initial-timer"></div>
+
+        <div id="celebration-area" class="celebration-area">
+            <span id="candles" style="font-size:80px;">🎂</span><br>
+            <button id="blow-btn" onclick="blowCandles()">إطفاء الشموع 🎂</button>
+
+            <h1 id="happy-birthday-title" style="display:none; color: #d63031; font-size: 1.5rem;">
+                🎉 عيد ميلاد سعيد يا هبة 🎉<br>
+                <span style="font-size: 0.9rem; color: #444;">أتممتِ الآن 17 سنة من الجمال</span>
+            </h1>
+
+            <div class="message-box" id="typewriter-text"></div>
+
+            <div id="final-parts" style="display:none;">
+                <div class="timer-since">
+                    <p>منذ تاريخنا الجميل 15/07/2024:</p>
+                    <div class="timer-digits" id="time-elapsed"></div>
+                </div>
+                <textarea id="wa-msg" placeholder="اكتبي رسالة لحميد هنا..."></textarea><br>
+                <button onclick="sendWhatsApp()">إرسال الرسالة 💌</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // تتبع الإصبع ورسم القلوب
+        let lastX = 0;
+        let lastY = 0;
+
+        function handlePointerMove(e) {
+            // نتحقق من المسافة لكي لا نرسم قلوباً كثيرة جداً في نفس النقطة
+            let dist = Math.hypot(e.clientX - lastX, e.clientY - lastY);
+            if (dist > 25) { 
+                createTrailHeart(e.clientX, e.clientY);
+                lastX = e.clientX;
+                lastY = e.clientY;
+            }
+        }
+
+        function createTrailHeart(x, y) {
+            const heart = document.createElement('div');
+            heart.classList.add('trail-heart');
+            const hearts = ['💗', '💖', '💝', '💕'];
+            heart.innerHTML = hearts[Math.floor(Math.random() * hearts.length)];
+            heart.style.left = x + 'px';
+            heart.style.top = y + 'px';
+            document.body.appendChild(heart);
+            setTimeout(() => heart.remove(), 1000);
+        }
+
+        // القلوب العائمة تلقائياً
+        function createFloatHeart() {
+            const heart = document.createElement('div');
+            heart.classList.add('heart-float');
+            heart.innerHTML = '🌸';
+            heart.style.left = Math.random() * 100 + 'vw';
+            heart.style.animationDuration = (Math.random() * 3 + 4) + 's';
+            document.getElementById('hearts-container').appendChild(heart);
+            setTimeout(() => heart.remove(), 6000);
+        }
+        setInterval(createFloatHeart, 500);
+
+        // نظام الدخول
+        function checkLogin() {
+            if(document.getElementById('username').value.toLowerCase() === 'hiba' && 
+               document.getElementById('password').value === 'hamid') {
+                document.getElementById('login-screen').style.display = 'none';
+                startTimer();
+            } else { alert('المعلومات غير صحيحة 💗'); }
+        }
+
+        function startTimer() {
+            const timerEl = document.getElementById('initial-timer');
+            document.getElementById('main-content').style.display = 'block';
+            let count = 3;
+            timerEl.innerText = count;
+            const intv = setInterval(() => {
+                count--;
+                if(count > 0) timerEl.innerText = count;
+                else {
+                    clearInterval(intv);
+                    timerEl.style.display = 'none';
+                    document.getElementById('celebration-area').style.display = 'block';
+                }
+            }, 1000);
+        }
+
+        function blowCandles() {
+            document.getElementById('candles').style.opacity = '0.3';
+            document.getElementById('blow-btn').style.display = 'none';
+            confetti({ particleCount: 150, spread: 70, origin: { y: 0.6 } });
+            document.getElementById('happy-birthday-title').style.display = 'block';
+            startTyping();
+        }
+
+        const msgs = [
+            "عيد ميلادك ليس مجرد يوم، بل هو اليوم الذي وُلدت فيه سعادتي، وكل عام وأنتِ نبضي الذي لا يهدأ 💗",
+            "في يوم ميلادك، لا أحتفل فقط بعامٍ جديد من عمرك، بل أحتفل بوجودك في حياتي، بضحكتك التي تُنير أيامي، وبقلبك الذي علّمني معنى الحب الحقيقي. كل لحظة معك هي هدية، وكل يوم بجانبك هو نعمة أحمد الله عليها. أعدك أن أكون معك في الفرح قبل الحزن، وفي القوة قبل الضعف، وأن أبقى سندًا لك ما دامت الأيام تجمعنا. دمتِ لي حياةً، ودام حبّنا نورًا لا ينطفئ 🤍✨"
+        ];
+
+        let mIdx = 0;
+        function startTyping() {
+            if(mIdx < msgs.length) {
+                let i = 0;
+                const el = document.getElementById('typewriter-text');
+                if(mIdx > 0) el.innerHTML += "<br><br>";
+                function t() {
+                    if(i < msgs[mIdx].length) {
+                        el.innerHTML += msgs[mIdx].charAt(i); i++; setTimeout(t, 50);
+                    } else { mIdx++; setTimeout(startTyping, 1500); }
+                }
+                t();
+            } else { showFinal(); }
+        }
+
+        function showFinal() {
+            document.getElementById('final-parts').style.display = 'block';
+            updateTimerSince(); setInterval(updateTimerSince, 1000);
+        }
+
+        function updateTimerSince() {
+            const diff = new Date() - new Date('2024-07-15T00:00:00');
+            const d = Math.floor(diff / 86400000);
+            const h = Math.floor((diff / 3600000) % 24);
+            const m = Math.floor((diff / 60000) % 60);
+            const s = Math.floor((diff / 1000) % 60);
+            document.getElementById('time-elapsed').innerText = `${d} يوم، ${h} ساعة، ${m} دقيقة، ${s} ثانية`;
+        }
+
+        function sendWhatsApp() {
+            const m = document.getElementById('wa-msg').value;
+            window.open(`https://wa.me/212644332264?text=${encodeURIComponent(m)}`);
+        }
+    </script>
+</body>
+</html>
